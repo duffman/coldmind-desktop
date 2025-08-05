@@ -297,18 +297,18 @@
 .chrome_tab .inner::before,
 .chrome_tab .inner::after {
   content: "";
-  width: 20px;
-  height: 20px;
+  width: 12px;
+  height: 12px;
   position: absolute;
   bottom: 0;
 }
 
 .chrome_tab .inner::before {
-  left: -20px;
+  left: -12px;
   background: transparent;
 }
 .chrome_tab .inner::after {
-  right: -20px;
+  right: -12px;
   background: transparent;
 }
 
@@ -324,16 +324,16 @@
   background: -webkit-radial-gradient(
     0 0,
     circle,
-    transparent 20px,
-    hsl(0, 0%, 100%) 21px
+    transparent 12px,
+    hsl(0, 0%, 100%) 13px
   );
 }
 .chrome_tab.active_tab .inner::after {
   background: -webkit-radial-gradient(
     100% 0,
     circle,
-    transparent 20px,
-    hsl(0, 0%, 100%) 21px
+    transparent 12px,
+    hsl(0, 0%, 100%) 13px
   );
 }
 
