@@ -76,8 +76,8 @@
 
 .chrome_tab_list {
   flex: 1;
-  margin-right: 80px;
-  overflow: hidden;
+  padding-right: 80px;
+  overflow: visible;
 }
 
 .chrome_tab_settings {
