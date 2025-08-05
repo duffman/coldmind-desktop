@@ -151,7 +151,7 @@ export const ChatBubble = ({
           }}
         >
           <div 
-            style={{ fontSize: '1.4em', margin: '0', lineHeight: '1.4em' }}
+            style={{ fontSize: '1em', margin: '0', lineHeight: '1.4em' }}
             dangerouslySetInnerHTML={{
               __html: formatMessage(message.parts[0]?.text || '')
             }}

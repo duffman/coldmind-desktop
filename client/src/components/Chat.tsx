@@ -54,7 +54,12 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div 
+      className="flex flex-col h-full relative"
+      style={{
+        backgroundImage: 'linear-gradient(to right top, #009dff, #00a6ff, #00afff, #00b8ff, #00c0ff, #00c8ff, #00d0ff, #00d7ff, #00e1ff, #00eaff, #00f3ff, #00fcff)'
+      }}
+    >
       {/* Chat Header */}
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center">
@@ -77,7 +82,7 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
       </div>
 
       {/* Messages Container */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+      <div className="flex-1 overflow-y-auto p-6 space-y-4 pb-40">
         {tab.history.map((msg, index) => (
           <ChatBubble
             key={index}
@@ -106,7 +111,7 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
               {tab.aiPersona.avatar}
             </div>
-            <div className="bg-gray-100 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+            <div className="bg-white bg-opacity-90 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 bg-gray-400 rounded-full typing-indicator"></div>
                 <div className="w-2 h-2 bg-gray-400 rounded-full typing-indicator" style={{ animationDelay: '0.2s' }}></div>
@@ -119,9 +124,15 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Section */}
-      <div className="bg-white border-t border-gray-200 p-4">
-        <div className="max-w-4xl mx-auto">
+      {/* Floating Input Section */}
+      <div className="absolute bottom-4 left-4 right-4">
+        <div 
+          className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4"
+          style={{
+            backdropFilter: 'blur(10px)',
+            backgroundColor: 'rgba(255, 255, 255, 0.95)'
+          }}
+        >
           <div className="flex items-end gap-3">
             <div className="flex-1 relative">
               <AutoGrowTextarea
@@ -131,7 +142,7 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
                 onKeyDown={handleKeyDown}
                 placeholder="Type your message..."
                 disabled={isLoading}
-                className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               />
 
               {/* Bubble Style Selector */}
