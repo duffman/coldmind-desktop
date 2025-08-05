@@ -284,20 +284,10 @@
 }
 
 .chrome_tab:not(.active_tab):hover .inner::before {
-  background: -webkit-radial-gradient(
-    0 0,
-    circle,
-    transparent 10px,
-    rgba(255, 255, 255, 0.3) 11px
-  );
+  background: transparent;
 }
 .chrome_tab:not(.active_tab):hover .inner::after {
-  background: -webkit-radial-gradient(
-    100% 0,
-    circle,
-    transparent 10px,
-    rgba(255, 255, 255, 0.3) 11px
-  );
+  background: transparent;
 }
 .chrome_tab .inner::before,
 .chrome_tab .inner::after {
@@ -310,21 +300,11 @@
 
 .chrome_tab .inner::before {
   left: -10px;
-  background: -webkit-radial-gradient(
-    0 0,
-    circle,
-    transparent 10px,
-    transparent 11px
-  );
+  background: transparent;
 }
 .chrome_tab .inner::after {
   right: -10px;
-  background: -webkit-radial-gradient(
-    100% 0,
-    circle,
-    transparent 10px,
-    transparent 11px
-  );
+  background: transparent;
 }
 
 .chrome_tab.active_tab .inner {
