@@ -290,10 +290,18 @@
 }
 
 .chrome_tab:not(.active_tab):hover .inner::before {
-  background: transparent;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 10px,
+    rgba(255, 255, 255, 0.3) 11px
+  );
 }
 .chrome_tab:not(.active_tab):hover .inner::after {
-  background: transparent;
+  background: radial-gradient(
+    circle at 10px 0,
+    transparent 10px,
+    rgba(255, 255, 255, 0.3) 11px
+  );
 }
 .chrome_tab .inner::before,
 .chrome_tab .inner::after {
@@ -307,11 +315,19 @@
 
 .chrome_tab .inner::before {
   left: -10px;
-  background: transparent;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 10px,
+    #e1e1e1 11px
+  );
 }
 .chrome_tab .inner::after {
   right: -10px;
-  background: transparent;
+  background: radial-gradient(
+    circle at 10px 0,
+    transparent 10px,
+    #e1e1e1 11px
+  );
 }
 
 .chrome_tab.active_tab .inner {
@@ -324,16 +340,16 @@
 }
 .chrome_tab.active_tab .inner::before {
   background: radial-gradient(
-    circle at bottom right,
+    circle at 0 0,
     transparent 10px,
-    hsl(0, 0%, 100%) 10px
+    #fff 11px
   );
 }
 .chrome_tab.active_tab .inner::after {
   background: radial-gradient(
-    circle at bottom left,
+    circle at 10px 0,
     transparent 10px,
-    hsl(0, 0%, 100%) 10px
+    #fff 11px
   );
 }
 
