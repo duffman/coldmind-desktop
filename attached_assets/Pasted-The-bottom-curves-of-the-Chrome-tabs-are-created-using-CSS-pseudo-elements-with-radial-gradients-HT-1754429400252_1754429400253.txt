@@ -1,0 +1,59 @@
+The bottom curves of the Chrome tabs are created using CSS pseudo-elements with radial gradients:
+HTML Markup Structure
+html<div class="chrome_tab active_tab">
+  <div class="inner">
+    <span class="border_left"></span>
+    <span class="border_right"></span>
+    <div class="icon">🌐</div>
+    <div class="text">Google Search</div>
+    <div class="remove_tab"></div>
+  </div>
+</div>
+CSS Curve Implementation
+The curves are created using pseudo-elements on the .inner container:
+css.chrome_tab .inner::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  left: -10px;              /* Extends beyond left edge */
+  bottom: 0;
+  background: radial-gradient(
+    circle at 0 0,          /* Gradient center at top-left corner */
+    transparent 10px,       /* Transparent "hole" in center */
+    #e1e1e1 11px           /* Tab bar color fills around hole */
+  );
+}
+
+.chrome_tab .inner::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  right: -10px;             /* Extends beyond right edge */
+  bottom: 0;
+  background: radial-gradient(
+    circle at 100% 0,       /* Gradient center at top-right corner */
+    transparent 10px,       /* Transparent "hole" in center */
+    #e1e1e1 11px           /* Tab bar color fills around hole */
+  );
+}
+
+/* Active tab uses white to blend with content area */
+.chrome_tab.active_tab .inner::before,
+.chrome_tab.active_tab .inner::after {
+  background: radial-gradient(
+    circle at 0 0, /* or 100% 0 for ::after */
+    transparent 10px,
+    #fff 11px               /* White matches content background */
+  );
+}
+Visual Effect
+
+Two 10px × 10px squares are positioned outside the tab edges
+Radial gradients create circular "cutouts" that simulate curves
+Transparent centers create the illusion of curved corners
+Colored outer rings blend seamlessly with the tab bar background
+Active tabs use white to connect with the content area below
+
+This technique avoids SVG complexity while achieving Chrome's distinctive curved tab aesthetic using pure CSS.
