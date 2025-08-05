@@ -293,14 +293,14 @@
   background: radial-gradient(
     circle at 0 0,
     transparent 10px,
-    rgba(255, 255, 255, 0.3) 11px
+    #0094ff 11px
   );
 }
 .chrome_tab:not(.active_tab):hover .inner::after {
   background: radial-gradient(
     circle at 10px 0,
     transparent 10px,
-    rgba(255, 255, 255, 0.3) 11px
+    #0094ff 11px
   );
 }
 .chrome_tab .inner::before,
@@ -318,7 +318,7 @@
   background: radial-gradient(
     circle at 0 0,
     transparent 10px,
-    #e1e1e1 11px
+    #0094ff 11px
   );
 }
 .chrome_tab .inner::after {
@@ -326,7 +326,7 @@
   background: radial-gradient(
     circle at 10px 0,
     transparent 10px,
-    #e1e1e1 11px
+    #0094ff 11px
   );
 }
 
