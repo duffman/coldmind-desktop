@@ -63,11 +63,9 @@
   height: 40px;
   width: 100%;
   background: linear-gradient(to bottom, 
-    hsl(200, 60%, 75%) 0%, 
-    hsl(210, 55%, 70%) 25%, 
-    hsl(220, 50%, 65%) 50%, 
-    hsl(230, 45%, 60%) 75%, 
-    hsl(240, 40%, 55%) 100%);
+    hsl(210, 15%, 90%) 0%, 
+    hsl(210, 12%, 87%) 50%, 
+    hsl(210, 8%, 84%) 100%);
   display: flex;
   border-radius: 8px 8px 0 0;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(0,0,0,0.1);
