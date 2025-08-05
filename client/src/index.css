@@ -321,17 +321,15 @@
               0 0 0 1px rgba(59, 130, 246, 0.2);
 }
 .chrome_tab.active_tab .inner::before {
-  background: -webkit-radial-gradient(
-    0 0,
-    circle,
+  background: radial-gradient(
+    circle at top right,
     transparent 12px,
     hsl(0, 0%, 100%) 13px
   );
 }
 .chrome_tab.active_tab .inner::after {
-  background: -webkit-radial-gradient(
-    100% 0,
-    circle,
+  background: radial-gradient(
+    circle at top left,
     transparent 12px,
     hsl(0, 0%, 100%) 13px
   );
