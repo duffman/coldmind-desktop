@@ -81,17 +81,18 @@ export const TabBar = ({
         </Reorder.Group>
       </div>
       
-      <div className="chrome_tab_settings" ref={dropdownRef}>
-        <div className={`split_button ${isDragging ? 'dragging' : ''}`}>
-          <div className="add_tab_part" title="New Tab" onClick={onAddTab}>
-            <div className="add_tab_icon"></div>
-          </div>
-          <div className="separator_part"></div>
-          <div className="dropdown_part" title="Show all tabs" onClick={() => setIsDropdownOpen(prev => !prev)}>
-            <ChevronDownIcon className="chevron_icon" />
-          </div>
-        </div>
+      {/* Add Tab Button - Direct on tab bar */}
+      <div className="add_tab_part" title="New Tab" onClick={onAddTab}>
+        <div className="add_tab_icon"></div>
+      </div>
 
+      {/* Separator */}
+      <div className="separator_part"></div>
+
+      {/* Dropdown Button - Direct on tab bar */}
+      <div className="dropdown_part" title="Show all tabs" onClick={() => setIsDropdownOpen(prev => !prev)} ref={dropdownRef}>
+        <ChevronDownIcon className="chevron_icon" />
+        
         <AnimatePresence>
           {isDropdownOpen && (
             <motion.ul
