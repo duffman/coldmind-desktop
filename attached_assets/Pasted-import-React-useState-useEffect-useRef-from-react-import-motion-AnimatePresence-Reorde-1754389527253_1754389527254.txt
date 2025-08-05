@@ -1,0 +1,616 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import { GoogleGenAI } from '@google/genai';
+import type { Chat as GeminiChat, Content } from '@google/genai';
+import type { Tab } from '../types';
+import { INITIAL_TABS } from '../constants';
+import { SettingsIcon } from './icons/SettingsIcon';
+import { Chat } from './Chat';
+import { ChevronDownIcon } from './icons/ChevronDownIcon';
+import { AIAvatarIcon } from './icons/AIAvatarIcon';
+
+// This is a placeholder for the API key.
+// In a real application, this should be handled securely.
+const API_KEY = process.env.API_KEY;
+
+export const ChromeTabs = () => {
+  const [tabs, setTabs] = useState<Tab[]>(INITIAL_TABS);
+  const [activeTab, setActiveTab] = useState<string>(tabs[0]?.id || '');
+  const [chatSessions, setChatSessions] = useState<Record<string, GeminiChat>>({});
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const aiRef = useRef<GoogleGenAI | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!API_KEY) {
+      console.error("API_KEY is not set. Please provide a valid API key.");
+      return;
+    }
+    aiRef.current = new GoogleGenAI({ apiKey: API_KEY });
+    const initialSessions: Record<string, GeminiChat> = {};
+    tabs.forEach(tab => {
+        initialSessions[tab.id] = aiRef.current!.chats.create({
+            model: 'gemini-2.5-flash',
+            history: tab.history
+        });
+    });
+    setChatSessions(initialSessions);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const addTab = () => {
+    if (!aiRef.current) return;
+    const newTabId = `tab-${Date.now()}`;
+    const newTab: Tab = {
+      id: newTabId,
+      label: 'New Chat',
+      icon: <SettingsIcon className="w-5 h-5" />,
+      history: [],
+      aiPersona: {
+        name: 'New Assistant',
+        avatar: <AIAvatarIcon />,
+      },
+    };
+    
+    const newChat = aiRef.current.chats.create({ model: 'gemini-2.5-flash' });
+    setChatSessions(prev => ({ ...prev, [newTabId]: newChat }));
+    setTabs(prevTabs => [...prevTabs, newTab]);
+    setActiveTab(newTabId);
+  };
+
+  const closeTab = (e: React.MouseEvent, tabId: string) => {
+    e.stopPropagation();
+    
+    setTabs(prevTabs => {
+      const tabIndex = prevTabs.findIndex((tab) => tab.id === tabId);
+      const newTabs = prevTabs.filter((tab) => tab.id !== tabId);
+
+      if (activeTab === tabId) {
+        if (newTabs.length > 0) {
+          const newActiveIndex = Math.max(0, tabIndex - 1);
+          setActiveTab(newTabs[newActiveIndex].id);
+        } else {
+          setActiveTab('');
+        }
+      }
+      return newTabs;
+    });
+
+    setChatSessions(prev => {
+      const next = {...prev};
+      delete next[tabId];
+      return next;
+    });
+  };
+
+  const handleSendMessage = async (tabId: string, message: string) => {
+    const chat = chatSessions[tabId];
+    if (!chat || !message.trim()) return;
+
+    setIsLoading(true);
+
+    const userMessage: Content = { role: 'user', parts: [{ text: message }] };
+    
+    const updatedTabsWithUserMessage = tabs.map(t =>
+      t.id === tabId ? { ...t, history: [...t.history, userMessage] } : t
+    );
+    setTabs(updatedTabsWithUserMessage);
+
+    try {
+      const result = await chat.sendMessageStream({ message });
+      
+      setTabs(currentTabs =>
+        currentTabs.map(t =>
+          t.id === tabId ? { ...t, history: [...t.history, { role: 'model', parts: [{ text: '' }] }] } : t
+        )
+      );
+
+      for await (const chunk of result) {
+        const chunkText = chunk.text;
+        setTabs(currentTabs =>
+          currentTabs.map(t => {
+            if (t.id === tabId) {
+              const newHistory = [...t.history];
+              if (newHistory.length > 0) {
+                const lastMessage = newHistory[newHistory.length - 1];
+                if(lastMessage.role === 'model') {
+                    lastMessage.parts[0].text += chunkText;
+                }
+              }
+              return { ...t, history: newHistory };
+            }
+            return t;
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      const errorMessage: Content = { role: 'model', parts: [{ text: "Sorry, I encountered an error. Please try again." }] };
+       setTabs(currentTabs =>
+        currentTabs.map(t => {
+            if (t.id === tabId) {
+              const newHistory = [...t.history];
+              if(newHistory[newHistory.length - 1]?.parts[0]?.text === ''){
+                newHistory[newHistory.length - 1] = errorMessage;
+              } else {
+                newHistory.push(errorMessage);
+              }
+              return { ...t, history: newHistory };
+            }
+            return t;
+          })
+        );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const activeTabData = tabs.find((t) => t.id === activeTab);
+
+  return (
+    <div className="w-full h-full flex flex-col font-sans shadow-lg rounded-lg overflow-hidden">
+      <style>{`
+        .chrome_tab_container {
+          height: 40px;
+          width: 100%;
+          background: #ddd;
+          display: flex;
+          border-radius: 8px 8px 0 0;
+        }
+        
+        .chrome_tab_settings {
+            display: flex;
+            align-items: center;
+            padding-right: 5px;
+            width: auto;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .split_button {
+            display: flex;
+            height: 30px;
+            background: #bbb;
+            border-radius: 15px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: background-color 0.2s;
+        }
+        
+        .split_button.dragging {
+            background-color: transparent !important;
+            box-shadow: none;
+            border-color: transparent;
+        }
+
+        .split_button.dragging .separator_part {
+            background-color: transparent !important;
+        }
+        
+        .add_tab_part, .dropdown_part {
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .add_tab_part:hover, .dropdown_part:hover {
+            background: #ccc;
+        }
+
+        .add_tab_part { border-radius: 15px 0 0 15px; }
+        .dropdown_part { border-radius: 0 15px 15px 0; }
+        
+        .add_tab_icon {
+            width: 16px;
+            height: 16px;
+            position: relative;
+        }
+        .add_tab_icon::before,
+        .add_tab_icon::after {
+            content: '';
+            position: absolute;
+            background-color: #333;
+            transition: transform 0.2s;
+        }
+        .add_tab_icon::before {
+            top: 50%; left: 0; width: 100%; height: 2px; margin-top: -1px;
+        }
+        .add_tab_icon::after {
+            top: 0; left: 50%; width: 2px; height: 100%; margin-left: -1px;
+        }
+        .add_tab_part:hover .add_tab_icon::after {
+            transform: rotate(90deg);
+        }
+        .separator_part {
+            width: 1px;
+            height: 18px;
+            background-color: #999;
+            align-self: center;
+            transition: background-color 0.2s;
+        }
+        .chevron_icon {
+            width: 18px; height: 18px; color: #333;
+        }
+
+        .dropdown_menu {
+            position: absolute;
+            top: 45px;
+            right: 10px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 300;
+            padding: 5px;
+            list-style: none;
+            margin: 0;
+            min-width: 220px;
+            max-height: 300px;
+            overflow-y: auto;
+            transform-origin: top right;
+        }
+        .dropdown_menu li {
+            display: flex; align-items: center; padding: 8px 10px;
+            border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .dropdown_menu li:hover {
+            background: #f0f0f0;
+        }
+        .dropdown_menu li .icon {
+            margin-right: 8px; flex-shrink: 0;
+        }
+        .dropdown_menu li .text {
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .dropdown_menu .no_tabs_message {
+            color: #888; cursor: default;
+        }
+        .dropdown_menu .no_tabs_message:hover {
+            background: transparent;
+        }
+        
+        .chrome_tab_list {
+          height: 100%;
+          padding-left: 10px;
+          position: relative;
+          display: flex;
+          flex-grow: 1;
+          overflow: hidden;
+        }
+        
+        .remove_tab {
+          width: 17px;
+          height: 17px;
+          position: absolute;
+          top: 12px;
+          right: 7px;
+          border-radius: 50%;
+          cursor: pointer;
+          z-index: 10;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .remove_tab:hover {
+          background: #bbb;
+        }
+        .remove_tab::after {
+          content: "\\00D7";
+          font-size: 16px;
+          line-height: 1;
+          color: #333;
+        }
+
+        .chrome_tab {
+          display: flex; 
+          align-items: center;
+          margin-left: -1px;
+          position: relative; 
+          flex: 1 1 auto;
+          min-width: 60px; 
+          max-width: 200px; 
+        }
+        .chrome_tab:first-child {
+          margin-left: 0;
+        }
+        
+        .chrome_tab .inner {
+          width: 100%; 
+          height: 100%;
+          transition: background-color 0.2s ease;
+          border-radius: 10px 10px 0 0;
+          padding: 7px 10px 5px 10px;
+          position: relative;
+          display: flex;
+          align-items: center;
+          padding-right: 30px;
+          cursor: pointer;
+          color: #333;
+        }
+        
+        .chrome_tab:not(.active_tab) .border_right,
+        .chrome_tab:not(.active_tab) .border_left {
+          opacity: 1;
+          height: 20px;
+          width: 1px;
+          background: #777;
+          position: absolute;
+          top: 50%;
+          transform: translate(0, -50%);
+          transition: opacity 0.2s ease;
+        }
+        .chrome_tab:not(.active_tab) .border_right {
+          right: 0;
+        }
+        .chrome_tab:not(.active_tab) .border_left {
+          left: 0;
+        }
+        .chrome_tab:first-child .border_left {
+          opacity: 0;
+        }
+        .chrome_tab:last-of-type:not(.active_tab) .border_right {
+          opacity: 0;
+        }
+        
+        .chrome_tab:not(.active_tab):hover .border_right,
+        .chrome_tab:not(.active_tab):hover .border_left {
+          opacity: 0;
+        }
+        
+        .chrome_tab:not(.active_tab):hover .inner {
+          background: #eee;
+          z-index: 50;
+        }
+        
+        .chrome_tab:not(.active_tab):hover .inner::before {
+          background: -webkit-radial-gradient(
+            0 0,
+            circle,
+            transparent 10px,
+            #eee 11px
+          );
+        }
+        .chrome_tab:not(.active_tab):hover .inner::after {
+          background: -webkit-radial-gradient(
+            100% 0,
+            circle,
+            transparent 10px,
+            #eee 11px
+          );
+        }
+        .chrome_tab .inner::before,
+        .chrome_tab .inner::after {
+          content: "";
+          width: 10px;
+          height: 10px;
+          position: absolute;
+          bottom: 0;
+        }
+
+        .chrome_tab .inner::before {
+          left: -10px;
+          background: -webkit-radial-gradient(
+            0 0,
+            circle,
+            transparent 10px,
+            #ddd 11px
+          );
+        }
+        .chrome_tab .inner::after {
+          right: -10px;
+          background: -webkit-radial-gradient(
+            100% 0,
+            circle,
+            transparent 10px,
+            #ddd 11px
+          );
+        }
+        
+        .chrome_tab.active_tab .inner {
+          background: #fff;
+          z-index: 100;
+          position: relative;
+        }
+        .chrome_tab.active_tab .inner::before {
+          background: -webkit-radial-gradient(
+            0 0,
+            circle,
+            transparent 10px,
+            #fff 11px
+          );
+        }
+        .chrome_tab.active_tab .inner::after {
+          background: -webkit-radial-gradient(
+            100% 0,
+            circle,
+            transparent 10px,
+            #fff 11px
+          );
+        }
+        
+        .chrome_tab .icon,
+        .chrome_tab .text {
+          display: inline-block;
+          pointer-events: none;
+          user-select: none;
+        }
+        .chrome_tab .icon {
+          margin-right: 5px;
+          color: #444;
+          width: 20px;
+          height: 20px;
+          flex-shrink: 0;
+        }
+        .chrome_tab .icon > svg {
+          width: 100%;
+          height: 100%;
+        }
+        .chrome_tab .text {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          flex-grow: 1;
+          font-size: 14px;
+          padding-top: 1px;
+        }
+        
+        .chrome_tab_list > div {
+          display: flex;
+          flex-grow: 1;
+          min-width: 0; 
+        }
+
+        .ai_persona_bar {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            flex-shrink: 0;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 10;
+        }
+        .ai_persona_bar .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .ai_persona_bar .avatar > svg {
+            width: 22px;
+            height: 22px;
+            color: white;
+        }
+        .ai_persona_bar .name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            text-shadow: 0 1px 1px rgba(255,255,255,0.5);
+        }
+      `}</style>
+      <div className="chrome_tab_container">
+        <div className="chrome_tab_list">
+          <Reorder.Group
+            as="div"
+            axis="x"
+            onReorder={setTabs}
+            values={tabs}
+            className="flex-grow flex"
+          >
+            <AnimatePresence initial={false}>
+              {tabs.map((tab) => (
+                  <Reorder.Item
+                    as="div"
+                    key={tab.id}
+                    value={tab}
+                    layout
+                    onDragStart={() => setIsDragging(true)}
+                    onDragEnd={() => setIsDragging(false)}
+                    initial={{ opacity: 0, scaleY: 0.9, originY: 1 }}
+                    animate={{ opacity: 1, scaleY: 1, originY: 1, transition: { duration: 0.2, ease: "easeOut" } }}
+                    exit={{ opacity: 0, scaleY: 0.9, originY: 1, transition: { duration: 0.15, ease: "easeIn" } }}
+                    className={`chrome_tab ${tab.id === activeTab ? 'active_tab' : ''}`}
+                    whileDrag={{zIndex: 200}}
+                  >
+                      <div className="inner" onPointerDown={() => setActiveTab(tab.id)}>
+                          <span className="border_left"></span>
+                          <span className="border_right"></span>
+                          <div className="icon">{tab.icon}</div>
+                          <div className="text">{tab.label}</div>
+                          <div className="remove_tab" onClick={(e) => closeTab(e, tab.id)}></div>
+                      </div>
+                  </Reorder.Item>
+              ))}
+            </AnimatePresence>
+          </Reorder.Group>
+        </div>
+        
+        <div className="chrome_tab_settings" ref={dropdownRef}>
+            <div className={`split_button ${isDragging ? 'dragging' : ''}`}>
+                <div className="add_tab_part" title="New Tab" onClick={addTab}>
+                    <div className="add_tab_icon"></div>
+                </div>
+                <div className="separator_part"></div>
+                <div className="dropdown_part" title="Show all tabs" onClick={() => setIsDropdownOpen(prev => !prev)}>
+                    <ChevronDownIcon className="chevron_icon" />
+                </div>
+            </div>
+
+            <AnimatePresence>
+                {isDropdownOpen && (
+                <motion.ul
+                    className="dropdown_menu"
+                    initial={{ opacity: 0, scale: 0.95, y: -5 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: -5 }}
+                    transition={{ duration: 0.1 }}
+                >
+                    {tabs.length > 0 ? tabs.map(tab => (
+                    <li
+                        key={tab.id}
+                        onClick={() => {
+                        setActiveTab(tab.id);
+                        setIsDropdownOpen(false);
+                        }}
+                    >
+                        <span className="icon">{tab.icon}</span>
+                        <span className="text">{tab.label}</span>
+                    </li>
+                    )) : <li className="no_tabs_message">No open tabs</li>}
+                </motion.ul>
+                )}
+            </AnimatePresence>
+        </div>
+      </div>
+
+      <div className="flex-grow overflow-hidden relative bg-white">
+          <AnimatePresence mode="wait">
+            {activeTabData ? (
+                 <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="w-full h-full"
+                >
+                    <Chat 
+                        tab={activeTabData} 
+                        isLoading={isLoading} 
+                        onSendMessage={handleSendMessage} 
+                    />
+                </motion.div>
+            ) : (
+                <div className="flex items-center justify-center h-full text-slate-500 bg-white">
+                    <p>No tabs open. Click the '+' to start a new chat.</p>
+                </div>
+            )}
+          </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+export default ChromeTabs;
