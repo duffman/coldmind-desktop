@@ -1,45 +1,28 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
-import { GoogleGenAI } from '@google/genai';
-import type { Chat as GeminiChat, Content as GeminiContent } from '@google/genai';
 import type { Tab, Content } from '../types';
 import { INITIAL_TABS } from '../constants';
 import { SettingsIcon } from './icons/SettingsIcon';
 import { Chat } from './Chat';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { AIAvatarIcon } from './icons/AIAvatarIcon';
-
-const API_KEY = import.meta.env.GEMINI_API_KEY || '';
+import { aiService } from '../services/aiService';
 
 export const ChromeTabs = () => {
   const [tabs, setTabs] = useState<Tab[]>(INITIAL_TABS);
   const [activeTab, setActiveTab] = useState<string>(tabs[0]?.id || '');
-  const [chatSessions, setChatSessions] = useState<Record<string, GeminiChat>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const aiRef = useRef<GoogleGenAI | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Initialize AI sessions for existing tabs
   useEffect(() => {
-    if (!API_KEY) {
-      console.error("API_KEY is not set. Please provide a valid Gemini API key.");
-      return;
-    }
-    aiRef.current = new GoogleGenAI({ apiKey: API_KEY });
-    const initialSessions: Record<string, GeminiChat> = {};
     tabs.forEach(tab => {
-        // Convert our Content type to Gemini's Content type
-        const geminiHistory: GeminiContent[] = tab.history.map(content => ({
-            role: content.role,
-            parts: content.parts
-        }));
-        initialSessions[tab.id] = aiRef.current!.chats.create({
-            model: 'gemini-2.5-flash',
-            history: geminiHistory
-        });
+      if (tab.hasSelectedPersona) {
+        aiService.createChatSession(tab.id, tab.history);
+      }
     });
-    setChatSessions(initialSessions);
   }, []);
 
   useEffect(() => {
@@ -55,7 +38,6 @@ export const ChromeTabs = () => {
   }, []);
 
   const addTab = () => {
-    if (!aiRef.current) return;
     const newTabId = `tab-${Date.now()}`;
     const newTab: Tab = {
       id: newTabId,
@@ -73,8 +55,8 @@ export const ChromeTabs = () => {
       hasSelectedPersona: true,
     };
     
-    const newChat = aiRef.current.chats.create({ model: 'gemini-2.5-flash' });
-    setChatSessions(prev => ({ ...prev, [newTabId]: newChat }));
+    // Create AI session for new tab
+    aiService.createChatSession(newTabId);
     setTabs(prevTabs => [...prevTabs, newTab]);
     setActiveTab(newTabId);
   };
@@ -97,70 +79,80 @@ export const ChromeTabs = () => {
       return newTabs;
     });
 
-    setChatSessions(prev => {
-      const next = {...prev};
-      delete next[tabId];
-      return next;
-    });
+    // Remove AI session for closed tab
+    aiService.removeChatSession(tabId);
   };
 
   const handleSendMessage = async (tabId: string, message: string) => {
-    const chat = chatSessions[tabId];
-    if (!chat || !message.trim()) return;
+    if (!message.trim()) return;
 
     setIsLoading(true);
 
     const userMessage: Content = { role: 'user', parts: [{ text: message }] };
     
-    const updatedTabsWithUserMessage = tabs.map(t =>
-      t.id === tabId ? { ...t, history: [...t.history, userMessage] } : t
+    // Add user message immediately
+    setTabs(currentTabs =>
+      currentTabs.map(t =>
+        t.id === tabId ? { ...t, history: [...t.history, userMessage] } : t
+      )
     );
-    setTabs(updatedTabsWithUserMessage);
 
     try {
-      const result = await chat.sendMessageStream({ message });
+      const result = await aiService.sendMessage(tabId, message);
       
-      setTabs(currentTabs =>
-        currentTabs.map(t =>
-          t.id === tabId ? { ...t, history: [...t.history, { role: 'model', parts: [{ text: '' }] }] } : t
-        )
-      );
-
-      for await (const chunk of result) {
-        const chunkText = chunk.text;
+      if (result) {
+        // Add empty AI message that will be filled with streaming content
         setTabs(currentTabs =>
-          currentTabs.map(t => {
-            if (t.id === tabId) {
-              const newHistory = [...t.history];
-              if (newHistory.length > 0) {
-                const lastMessage = newHistory[newHistory.length - 1];
-                if(lastMessage.role === 'model') {
-                    lastMessage.parts[0].text += chunkText;
+          currentTabs.map(t =>
+            t.id === tabId ? { ...t, history: [...t.history, { role: 'model', parts: [{ text: '' }] }] } : t
+          )
+        );
+
+        // Process streaming response
+        for await (const chunk of result) {
+          const chunkText = chunk.text;
+          setTabs(currentTabs =>
+            currentTabs.map(t => {
+              if (t.id === tabId) {
+                const newHistory = [...t.history];
+                if (newHistory.length > 0) {
+                  const lastMessage = newHistory[newHistory.length - 1];
+                  if(lastMessage.role === 'model') {
+                      lastMessage.parts[0].text += chunkText;
+                  }
                 }
+                return { ...t, history: newHistory };
               }
-              return { ...t, history: newHistory };
-            }
-            return t;
-          })
+              return t;
+            })
+          );
+        }
+      } else {
+        // Fallback error message
+        const errorMessage: Content = { role: 'model', parts: [{ text: "Sorry, I couldn't process your message. Please make sure the API key is set correctly." }] };
+        setTabs(currentTabs =>
+          currentTabs.map(t =>
+            t.id === tabId ? { ...t, history: [...t.history, errorMessage] } : t
+          )
         );
       }
     } catch (error) {
       console.error("Error sending message:", error);
       const errorMessage: Content = { role: 'model', parts: [{ text: "Sorry, I encountered an error. Please try again." }] };
-       setTabs(currentTabs =>
+      setTabs(currentTabs =>
         currentTabs.map(t => {
-            if (t.id === tabId) {
-              const newHistory = [...t.history];
-              if(newHistory[newHistory.length - 1]?.parts[0]?.text === ''){
-                newHistory[newHistory.length - 1] = errorMessage;
-              } else {
-                newHistory.push(errorMessage);
-              }
-              return { ...t, history: newHistory };
+          if (t.id === tabId) {
+            const newHistory = [...t.history];
+            if(newHistory[newHistory.length - 1]?.parts[0]?.text === ''){
+              newHistory[newHistory.length - 1] = errorMessage;
+            } else {
+              newHistory.push(errorMessage);
             }
-            return t;
-          })
-        );
+            return { ...t, history: newHistory };
+          }
+          return t;
+        })
+      );
     } finally {
       setIsLoading(false);
     }
