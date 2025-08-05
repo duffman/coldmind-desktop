@@ -1,14 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GoogleGenAI } from '@google/genai';
-import type { Chat as GeminiChat, Content as GeminiContent } from '@google/genai';
 import { TabBar } from './TabBar';
 import { Chat } from './Chat';
 import PersonaSelector, { type Persona } from './PersonaSelector';
 import { TabBarTab, Tab, Content, AIPersona } from '../types';
 import { MessageSquare } from 'lucide-react';
-
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY || '';
 
 // Create initial empty tab
 const createNewTab = (id: string = `tab-${Date.now()}`): Tab => ({
@@ -23,17 +19,7 @@ const createNewTab = (id: string = `tab-${Date.now()}`): Tab => ({
 export const ChatInterface = () => {
   const [tabs, setTabs] = useState<Tab[]>([createNewTab('tab-1')]);
   const [activeTab, setActiveTab] = useState<string>('tab-1');
-  const [chatSessions, setChatSessions] = useState<Record<string, GeminiChat>>({});
   const [isLoading, setIsLoading] = useState(false);
-  const aiRef = useRef<GoogleGenAI | null>(null);
-
-  useEffect(() => {
-    if (!API_KEY) {
-      console.error("API_KEY is not set. Please provide a valid Gemini API key.");
-      return;
-    }
-    aiRef.current = new GoogleGenAI({ apiKey: API_KEY });
-  }, []);
 
   // Convert Tab[] to TabBarTab[] for the TabBar component
   const tabBarTabs: TabBarTab[] = tabs.map(tab => ({
@@ -62,11 +48,7 @@ export const ChatInterface = () => {
       return newTabs;
     });
 
-    setChatSessions(prev => {
-      const next = {...prev};
-      delete next[tabId];
-      return next;
-    });
+
   };
 
   const handleTabReorder = (newTabBarTabs: TabBarTab[]) => {
