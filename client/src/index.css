@@ -249,6 +249,18 @@
 
 .chrome_tab:not(.active_tab) .border_right,
 .chrome_tab:not(.active_tab) .border_left {
+  opacity: 1;
+  height: 20px;
+  width: 1px;
+  background: hsl(0, 0%, 47%);
+  position: absolute;
+  top: 50%;
+  transform: translate(0, -50%);
+  transition: opacity 0.2s ease;
+}
+
+.chrome_tab.active_tab .border_right,
+.chrome_tab.active_tab .border_left {
   opacity: 0;
 }
 .chrome_tab:not(.active_tab) .border_right {
