@@ -70,6 +70,7 @@ export const ChromeTabs = () => {
         gradient: 'from-blue-500 to-purple-600',
         personality: 'friendly',
       },
+      hasSelectedPersona: true,
     };
     
     const newChat = aiRef.current.chats.create({ model: 'gemini-2.5-flash' });

@@ -5,6 +5,23 @@ import { Chat } from './Chat';
 import PersonaSelector, { type Persona } from './PersonaSelector';
 import { TabBarTab, Tab, Content, AIPersona } from '../types';
 import { MessageSquare } from 'lucide-react';
+import { GoogleGenAI } from '@google/genai';
+
+// Types for Gemini AI integration
+interface GeminiContent {
+  role: 'user' | 'model';
+  parts: { text: string }[];
+}
+
+interface GeminiChat {
+  sendMessageStream: (request: { message: string }) => AsyncGenerator<{ text: string }, void, unknown>;
+}
+
+interface GeminiAI {
+  chats: {
+    create: (config: { model: string; history?: GeminiContent[] }) => GeminiChat;
+  };
+}
 
 // Create initial empty tab
 const createNewTab = (id: string = `tab-${Date.now()}`): Tab => ({
@@ -20,6 +37,22 @@ export const ChatInterface = () => {
   const [tabs, setTabs] = useState<Tab[]>([createNewTab('tab-1')]);
   const [activeTab, setActiveTab] = useState<string>('tab-1');
   const [isLoading, setIsLoading] = useState(false);
+  const [chatSessions, setChatSessions] = useState<Record<string, GeminiChat>>({});
+  const aiRef = useRef<GeminiAI | null>(null);
+
+  // Initialize Google Gemini AI
+  useEffect(() => {
+    const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+    if (API_KEY) {
+      try {
+        aiRef.current = new GoogleGenAI({ apiKey: API_KEY }) as unknown as GeminiAI;
+      } catch (error) {
+        console.error('Failed to initialize Gemini AI:', error);
+      }
+    } else {
+      console.error('API_KEY is not set. Please provide a valid Gemini API key.');
+    }
+  }, []);
 
   // Convert Tab[] to TabBarTab[] for the TabBar component
   const tabBarTabs: TabBarTab[] = tabs.map(tab => ({
