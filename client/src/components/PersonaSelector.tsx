@@ -114,7 +114,12 @@ export default function PersonaSelector({ onPersonaSelect }: PersonaSelectorProp
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-br from-[#00b8ff] via-[#00afff] to-[#0094ff]">
+    <div 
+      className="flex-1 flex items-center justify-center p-8"
+      style={{
+        backgroundImage: 'linear-gradient(to right top, #009dff, #00a6ff, #00afff, #00b8ff, #00c0ff, #00c8ff, #00d0ff, #00d7ff, #00e1ff, #00eaff, #00f3ff, #00fcff)'
+      }}
+    >
       <motion.div
         variants={containerVariants}
         initial="hidden"
