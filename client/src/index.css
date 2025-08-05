@@ -235,7 +235,7 @@
   width: 100%; 
   height: 100%;
   transition: all 0.25s ease;
-  border-radius: 20px 20px 0 0;
+  border-radius: 10px 10px 0 0;
   padding: 7px 10px 5px 10px;
   position: relative;
   display: flex;
@@ -245,6 +245,7 @@
   color: hsl(0, 0%, 20%);
   transform: translateY(0);
   background: transparent;
+  overflow: hidden;
 }
 
 .chrome_tab:not(.active_tab) .border_right,
@@ -297,18 +298,19 @@
 .chrome_tab .inner::before,
 .chrome_tab .inner::after {
   content: "";
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   position: absolute;
-  bottom: -1px;
+  bottom: 0;
+  z-index: 1;
 }
 
 .chrome_tab .inner::before {
-  left: -12px;
+  left: -10px;
   background: transparent;
 }
 .chrome_tab .inner::after {
-  right: -12px;
+  right: -10px;
   background: transparent;
 }
 
@@ -323,15 +325,15 @@
 .chrome_tab.active_tab .inner::before {
   background: radial-gradient(
     circle at bottom right,
-    transparent 12px,
-    hsl(0, 0%, 100%) 13px
+    transparent 10px,
+    hsl(0, 0%, 100%) 10px
   );
 }
 .chrome_tab.active_tab .inner::after {
   background: radial-gradient(
     circle at bottom left,
-    transparent 12px,
-    hsl(0, 0%, 100%) 13px
+    transparent 10px,
+    hsl(0, 0%, 100%) 10px
   );
 }
 

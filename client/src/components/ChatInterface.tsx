@@ -8,7 +8,7 @@ import PersonaSelector, { type Persona } from './PersonaSelector';
 import { TabBarTab, Tab, Content, AIPersona } from '../types';
 import { MessageSquare } from 'lucide-react';
 
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY || '';
 
 // Create initial empty tab
 const createNewTab = (id: string = `tab-${Date.now()}`): Tab => ({
