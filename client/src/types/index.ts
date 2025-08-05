@@ -4,8 +4,12 @@ export interface Content {
 }
 
 export interface AIPersona {
+  id: string;
   name: string;
   avatar: React.ReactNode;
+  description: string;
+  gradient: string;
+  personality: string;
 }
 
 export interface Tab {
@@ -13,7 +17,8 @@ export interface Tab {
   label: string;
   icon: React.ReactNode;
   history: Content[];
-  aiPersona: AIPersona;
+  aiPersona: AIPersona | null;
+  hasSelectedPersona: boolean;
 }
 
 // Simple tab interface for the TabBar component

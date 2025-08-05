@@ -64,10 +64,10 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center mr-3">
-            {tab.aiPersona.avatar}
+            {tab.aiPersona?.avatar}
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-gray-800">{tab.aiPersona.name}</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{tab.aiPersona?.name || 'AI Assistant'}</h2>
             <p className="text-sm text-gray-500">Powered by Gemini AI</p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export const Chat = ({ tab, isLoading, onSendMessage }: ChatProps) => {
               msg.role === 'user' ? (
                 <Smile className="w-4 h-4 text-white" />
               ) : (
-                tab.aiPersona.avatar
+                tab.aiPersona?.avatar || <Smile className="w-4 h-4 text-white" />
               )
             }
           />

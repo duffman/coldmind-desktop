@@ -4,14 +4,25 @@ import { GoogleGenAI } from '@google/genai';
 import type { Chat as GeminiChat, Content as GeminiContent } from '@google/genai';
 import { TabBar } from './TabBar';
 import { Chat } from './Chat';
-import { TabBarTab, Tab, Content } from '../types';
-import { INITIAL_TABS } from '../constants';
+import PersonaSelector, { type Persona } from './PersonaSelector';
+import { TabBarTab, Tab, Content, AIPersona } from '../types';
+import { MessageSquare } from 'lucide-react';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
 
+// Create initial empty tab
+const createNewTab = (id: string = `tab-${Date.now()}`): Tab => ({
+  id,
+  label: 'New Chat',
+  icon: <MessageSquare className="w-4 h-4" />,
+  history: [],
+  aiPersona: null,
+  hasSelectedPersona: false,
+});
+
 export const ChatInterface = () => {
-  const [tabs, setTabs] = useState<Tab[]>(INITIAL_TABS);
-  const [activeTab, setActiveTab] = useState<string>(tabs[0]?.id || '');
+  const [tabs, setTabs] = useState<Tab[]>([createNewTab('tab-1')]);
+  const [activeTab, setActiveTab] = useState<string>('tab-1');
   const [chatSessions, setChatSessions] = useState<Record<string, GeminiChat>>({});
   const [isLoading, setIsLoading] = useState(false);
   const aiRef = useRef<GoogleGenAI | null>(null);
@@ -22,19 +33,6 @@ export const ChatInterface = () => {
       return;
     }
     aiRef.current = new GoogleGenAI({ apiKey: API_KEY });
-    const initialSessions: Record<string, GeminiChat> = {};
-    tabs.forEach(tab => {
-        // Convert our Content type to Gemini's Content type
-        const geminiHistory: GeminiContent[] = tab.history.map(content => ({
-            role: content.role,
-            parts: content.parts
-        }));
-        initialSessions[tab.id] = aiRef.current!.chats.create({
-            model: 'gemini-2.5-flash',
-            history: geminiHistory
-        });
-    });
-    setChatSessions(initialSessions);
   }, []);
 
   // Convert Tab[] to TabBarTab[] for the TabBar component
@@ -80,23 +78,49 @@ export const ChatInterface = () => {
   };
 
   const handleAddTab = () => {
-    if (!aiRef.current) return;
-    const newTabId = `tab-${Date.now()}`;
-    const newTab: Tab = {
-      id: newTabId,
-      label: 'New Chat',
-      icon: React.createElement('div', { className: "w-5 h-5 bg-gray-400 rounded" }),
-      history: [],
-      aiPersona: {
-        name: 'New Assistant',
-        avatar: React.createElement('div', { className: "w-4 h-4 bg-blue-400 rounded" }),
-      },
-    };
-    
-    const newChat = aiRef.current.chats.create({ model: 'gemini-2.5-flash' });
-    setChatSessions(prev => ({ ...prev, [newTabId]: newChat }));
+    const newTab = createNewTab();
     setTabs(prevTabs => [...prevTabs, newTab]);
-    setActiveTab(newTabId);
+    setActiveTab(newTab.id);
+  };
+
+  const handlePersonaSelect = (tabId: string, persona: Persona) => {
+    const aiPersona: AIPersona = {
+      id: persona.id,
+      name: persona.name,
+      avatar: persona.icon,
+      description: persona.description,
+      gradient: persona.gradient,
+      personality: persona.personality,
+    };
+
+    setTabs(prevTabs => prevTabs.map(tab => 
+      tab.id === tabId 
+        ? { 
+            ...tab, 
+            aiPersona, 
+            hasSelectedPersona: true,
+            label: persona.name,
+            history: [{
+              role: 'model',
+              parts: [{ text: `Hello! I'm your ${persona.name}. ${persona.description}. How can I assist you today?` }]
+            }]
+          }
+        : tab
+    ));
+
+    // Create chat session for this tab
+    if (aiRef.current) {
+      const initialHistory: GeminiContent[] = [{
+        role: 'model',
+        parts: [{ text: `Hello! I'm your ${persona.name}. ${persona.description}. How can I assist you today?` }]
+      }];
+      
+      const newSession = aiRef.current.chats.create({
+        model: 'gemini-2.5-flash',
+        history: initialHistory
+      });
+      setChatSessions(prev => ({ ...prev, [tabId]: newSession }));
+    }
   };
 
   const handleSendMessage = async (tabId: string, message: string) => {
@@ -185,11 +209,17 @@ export const ChatInterface = () => {
                 transition={{ duration: 0.15 }}
                 className="w-full h-full"
             >
-                <Chat 
-                    tab={activeTabData} 
-                    isLoading={isLoading} 
-                    onSendMessage={handleSendMessage} 
-                />
+                {activeTabData.hasSelectedPersona ? (
+                  <Chat 
+                      tab={activeTabData} 
+                      isLoading={isLoading} 
+                      onSendMessage={handleSendMessage} 
+                  />
+                ) : (
+                  <PersonaSelector 
+                      onPersonaSelect={(persona) => handlePersonaSelect(activeTabData.id, persona)}
+                  />
+                )}
             </motion.div>
           ) : (
             <div className="flex items-center justify-center h-full text-slate-500 bg-white">
