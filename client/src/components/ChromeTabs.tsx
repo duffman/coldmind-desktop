@@ -63,8 +63,12 @@ export const ChromeTabs = () => {
       icon: <SettingsIcon className="w-5 h-5" />,
       history: [],
       aiPersona: {
+        id: 'assistant-' + Date.now(),
         name: 'New Assistant',
         avatar: <AIAvatarIcon />,
+        description: 'A helpful AI assistant',
+        gradient: 'from-blue-500 to-purple-600',
+        personality: 'friendly',
       },
     };
     
