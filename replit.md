@@ -1,6 +1,6 @@
 # Overview
 
-This is a modern full-stack web application that implements a multi-tab AI chat interface similar to a browser's tab system. The application features an interactive chat interface where users can have conversations with AI assistants across multiple tabs, each with different AI personas (AI Assistant, Code Helper, Creative Writer). The frontend uses React with modern UI components, while the backend is built with Express.js and supports real-time AI interactions using Google's Gemini AI API.
+This is a modern full-stack web application that implements a Chrome-style tabbed interface system. The project now features a standalone `TabBar` component extracted from the original AI chat implementation, providing a reusable Chrome-style tab interface without AI dependencies. The frontend uses React with modern UI components, while the backend is built with Express.js.
 
 # User Preferences
 
@@ -16,6 +16,14 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: React Query (@tanstack/react-query) for server state management and caching
 - **Routing**: Wouter for lightweight client-side routing
 - **Animations**: Framer Motion for smooth animations and transitions in the tab interface
+
+## Component Architecture
+- **TabBar Component**: Standalone Chrome-style tab interface extracted from original AI implementation
+  - Features drag-and-drop reordering, tab closing, add tab functionality
+  - No dependencies on AI services - purely UI-focused
+  - Fully customizable through props and CSS classes
+- **TabBarDemo Component**: Working example showing TabBar integration with state management
+- **Original ChromeTabs Component**: Full AI chat implementation (preserved but not in use)
 
 ## Backend Architecture
 - **Framework**: Express.js with TypeScript for the REST API server
