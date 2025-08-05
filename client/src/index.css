@@ -62,9 +62,10 @@
 .chrome_tab_container {
   height: 40px;
   width: 100%;
-  background: hsl(210, 5%, 87%);
+  background: linear-gradient(135deg, hsl(210, 12%, 90%) 0%, hsl(210, 8%, 85%) 50%, hsl(210, 5%, 82%) 100%);
   display: flex;
   border-radius: 8px 8px 0 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(0,0,0,0.1);
 }
 
 .chrome_tab_settings {
@@ -79,11 +80,11 @@
 .split_button {
   display: flex;
   height: 30px;
-  background: hsl(210, 5%, 73%);
+  background: linear-gradient(135deg, hsl(210, 10%, 78%) 0%, hsl(210, 5%, 73%) 100%);
   border-radius: 15px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-  border: 1px solid rgba(0,0,0,0.05);
-  transition: background-color 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.3);
+  border: 1px solid rgba(0,0,0,0.08);
+  transition: all 0.2s;
 }
 
 .split_button.dragging {
@@ -106,7 +107,7 @@
 }
 
 .add_tab_part:hover, .dropdown_part:hover {
-  background: hsl(210, 5%, 80%);
+  background: linear-gradient(135deg, hsl(210, 15%, 85%) 0%, hsl(210, 10%, 80%) 100%);
 }
 
 .add_tab_part { border-radius: 15px 0 0 15px; }
@@ -228,7 +229,7 @@
 .chrome_tab .inner {
   width: 100%; 
   height: 100%;
-  transition: background-color 0.2s ease;
+  transition: all 0.25s ease;
   border-radius: 10px 10px 0 0;
   padding: 7px 10px 5px 10px;
   position: relative;
@@ -237,6 +238,7 @@
   padding-right: 30px;
   cursor: pointer;
   color: hsl(0, 0%, 20%);
+  transform: translateY(0);
 }
 
 .chrome_tab:not(.active_tab) .border_right,
@@ -269,8 +271,10 @@
 }
 
 .chrome_tab:not(.active_tab):hover .inner {
-  background: hsl(0, 0%, 93%);
+  background: linear-gradient(135deg, hsl(210, 20%, 96%) 0%, hsl(210, 15%, 93%) 100%);
   z-index: 50;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
 .chrome_tab:not(.active_tab):hover .inner::before {
@@ -278,7 +282,7 @@
     0 0,
     circle,
     transparent 10px,
-    hsl(0, 0%, 93%) 11px
+    hsl(210, 15%, 93%) 11px
   );
 }
 .chrome_tab:not(.active_tab):hover .inner::after {
@@ -286,7 +290,7 @@
     100% 0,
     circle,
     transparent 10px,
-    hsl(0, 0%, 93%) 11px
+    hsl(210, 15%, 93%) 11px
   );
 }
 .chrome_tab .inner::before,
@@ -318,9 +322,15 @@
 }
 
 .chrome_tab.active_tab .inner {
-  background: hsl(0, 0%, 100%);
+  background: linear-gradient(135deg, hsl(0, 0%, 100%) 0%, hsl(210, 20%, 98%) 50%, hsl(0, 0%, 100%) 100%);
   z-index: 100;
   position: relative;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15), 
+              inset 0 1px 0 rgba(255,255,255,1),
+              0 0 0 1px rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.1);
+  border-bottom: none;
 }
 .chrome_tab.active_tab .inner::before {
   background: -webkit-radial-gradient(
@@ -351,6 +361,12 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.chrome_tab.active_tab .icon {
+  color: hsl(214, 95%, 48%);
+  transform: scale(1.05);
 }
 .chrome_tab .icon > svg {
   width: 100%;
@@ -363,6 +379,12 @@
   flex-grow: 1;
   font-size: 14px;
   padding-top: 1px;
+  transition: all 0.2s ease;
+}
+
+.chrome_tab.active_tab .text {
+  color: hsl(214, 95%, 40%);
+  font-weight: 500;
 }
 
 .chrome_tab_list > div {
