@@ -72,6 +72,7 @@
   border-radius: 8px 8px 0 0;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(0,0,0,0.1);
   position: relative;
+  padding-right: 80px;
 }
 
 .chrome_tab_settings {
@@ -126,13 +127,13 @@
 .add_tab_part { 
   border-radius: 15px 0 0 15px; 
   border-right: none;
-  right: 35px;
-  width: 40px;
+  right: 45px;
+  width: 30px;
 }
 .dropdown_part { 
   border-radius: 0 15px 15px 0; 
   border-left: none;
-  right: 5px;
+  right: 15px;
   width: 30px;
 }
 
@@ -142,7 +143,7 @@
   background-color: hsl(210, 5%, 60%);
   position: absolute;
   top: 11px;
-  right: 35px;
+  right: 45px;
   z-index: 201;
 }
 
