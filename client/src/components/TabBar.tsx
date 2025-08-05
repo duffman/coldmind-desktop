@@ -1,12 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
-
-interface TabBarTab {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-}
+import { TabBarTab } from '../types';
 
 interface TabBarProps {
   tabs: TabBarTab[];

@@ -1,0 +1,660 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+const ChatBubble = ({ message, isOwn = false, variant = 'blue', timestamp, delay = 0 }) => {
+  const [isVisible, setIsVisible] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const bubbleStyles = {
+    blue: { background: 'linear-gradient(to top, #bee2ff 15%, #95c2fd 100%)' },
+    green: { background: 'linear-gradient(to top, #ace44b 15%, #7acd47 100%)' },
+    white: { background: 'linear-gradient(to top, #e5e5e5 15%, #dbdbdb 100%)' },
+    pink: { background: 'linear-gradient(to top, #ffbee3 15%, #f8a5ce 100%)' },
+    yellow: { background: 'linear-gradient(to top, #fcf3c3 15%, #f4e371 100%)' },
+    red: { background: 'linear-gradient(to top, #ea8378 15%, #e2675a 100%)' },
+    rainbow: { background: 'linear-gradient(124deg, #fe6001 0%, #F4F60C 22%, #84fe01 41%, #01fe84 65%, #0196fe 100%)' }
+  };
+
+  const style = bubbleStyles[variant];
+  const borderRadius = isOwn ? '20px 20px 3px 20px' : '20px 20px 20px 3px';
+
+  const handleDropdownAction = (action) => {
+    switch(action) {
+      case 'copy':
+        navigator.clipboard.writeText(message);
+        alert('Meddelande kopierat!');
+        break;
+      case 'report':
+        alert('Rapporterar problem...');
+        break;
+      case 'branch':
+        alert('Skapar ny gren från detta meddelande...');
+        break;
+      case 'edit':
+        alert('Redigerar meddelande...');
+        break;
+    }
+    setShowDropdown(false);
+  };
+
+  const formatMessage = (text) => {
+    const codeBlockRegex = /```([\s\S]*?)```/g;
+    const inlineCodeRegex = /`([^`]+)`/g;
+    
+    const elements = [];
+    let lastIndex = 0;
+    let elementIndex = 0;
+
+    let match;
+    while ((match = codeBlockRegex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        elements.push(
+          React.createElement('span', { key: `text-${elementIndex++}` }, text.slice(lastIndex, match.index))
+        );
+      }
+      
+      elements.push(
+        React.createElement('div', {
+          key: `code-block-${elementIndex++}`,
+          style: {
+            backgroundColor: 'rgba(0,0,0,0.1)',
+            border: '1px solid rgba(0,0,0,0.2)',
+            borderRadius: '8px',
+            padding: '8px 12px',
+            margin: '8px 0',
+            fontFamily: 'Monaco, Consolas, "Courier New", monospace',
+            fontSize: '0.9em',
+            lineHeight: '1.4',
+            whiteSpace: 'pre-wrap',
+            overflowX: 'auto'
+          }
+        }, match[1].trim())
+      );
+      
+      lastIndex = match.index + match[0].length;
+    }
+
+    if (elements.length === 0) {
+      lastIndex = 0;
+      while ((match = inlineCodeRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          elements.push(
+            React.createElement('span', { key: `text-${elementIndex++}` }, text.slice(lastIndex, match.index))
+          );
+        }
+        
+        elements.push(
+          React.createElement('code', {
+            key: `inline-code-${elementIndex++}`,
+            style: {
+              backgroundColor: 'rgba(0,0,0,0.1)',
+              padding: '2px 6px',
+              borderRadius: '4px',
+              fontFamily: 'Monaco, Consolas, "Courier New", monospace',
+              fontSize: '0.9em',
+              border: '1px solid rgba(0,0,0,0.15)'
+            }
+          }, match[1])
+        );
+        
+        lastIndex = match.index + match[0].length;
+      }
+    }
+
+    if (lastIndex < text.length) {
+      elements.push(
+        React.createElement('span', { key: `text-${elementIndex++}` }, text.slice(lastIndex))
+      );
+    }
+
+    return elements.length > 0 ? elements : text;
+  };
+
+  return (
+    <div>
+      <style>{`
+        @keyframes bubbleIn {
+          0% { transform: translateY(20px) scale(0.8); opacity: 0; }
+          50% { transform: translateY(-2px) scale(1.02); }
+          100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-2px); }
+        }
+      `}</style>
+      
+      <div style={{
+        float: isOwn ? 'right' : 'left',
+        clear: 'both',
+        marginBottom: '8px',
+        maxWidth: '80%',
+        position: 'relative',
+        transform: isVisible ? 'translateY(0) scale(1)' : 'translateY(20px) scale(0.8)',
+        opacity: isVisible ? 1 : 0,
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        animation: isVisible ? 'bubbleIn 0.4s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
+        display: 'flex',
+        alignItems: 'flex-start',
+        flexDirection: isOwn ? 'row-reverse' : 'row',
+        gap: '8px'
+      }}>
+        <div 
+          style={{
+            position: 'relative',
+            background: style.background,
+            border: 'solid 1px rgba(0,0,0,0.2)',
+            borderRadius: borderRadius,
+            boxShadow: 'inset 0 8px 5px rgba(255,255,255,0.65), 0 4px 8px rgba(0,0,0,0.15), 0 8px 16px rgba(0,0,0,0.1), 0 16px 32px rgba(0,0,0,0.05)',
+            marginBottom: '0',
+            padding: '12px 16px',
+            color: '#000',
+            textShadow: '0 1px 1px rgba(255,255,255,0.8)',
+            wordWrap: 'break-word',
+            boxSizing: 'border-box',
+            width: 'auto',
+            backdropFilter: 'blur(10px)',
+            flex: '1'
+          }}
+          onMouseEnter={(e) => {
+            e.target.style.animation = 'float 2s ease-in-out infinite';
+          }}
+          onMouseLeave={(e) => {
+            e.target.style.animation = 'none';
+          }}
+        >
+          <div style={{ fontSize: '1.4em', margin: '0', lineHeight: '1.4em' }}>
+            {formatMessage(message)}
+          </div>
+        </div>
+        
+        <div style={{ position: 'relative' }} ref={dropdownRef}>
+          <div
+            style={{
+              background: 'rgba(255,255,255,0.9)',
+              border: '1px solid rgba(0,0,0,0.2)',
+              borderRadius: '50%',
+              width: '24px',
+              height: '24px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '12px',
+              opacity: '0.7',
+              transition: 'all 0.2s ease',
+              marginTop: '8px',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+            }}
+            onClick={() => setShowDropdown(!showDropdown)}
+            onMouseEnter={(e) => {
+              e.target.style.opacity = '1';
+              e.target.style.transform = 'scale(1.1)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.opacity = '0.7';
+              e.target.style.transform = 'scale(1)';
+            }}
+          >
+            ⋯
+          </div>
+          
+          {showDropdown && (
+            <div style={{
+              position: 'absolute',
+              top: '100%',
+              left: isOwn ? 'auto' : '0',
+              right: isOwn ? '0' : 'auto',
+              zIndex: 1000,
+              background: 'white',
+              border: '1px solid rgba(0,0,0,0.15)',
+              borderRadius: '8px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+              padding: '8px 0',
+              minWidth: '140px',
+              marginTop: '4px'
+            }}>
+              {['copy', 'report', 'branch', 'edit'].map((action) => (
+                <div 
+                  key={action}
+                  style={{
+                    padding: '8px 16px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    color: '#333',
+                    transition: 'background-color 0.2s ease',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                  onClick={() => handleDropdownAction(action)}
+                  onMouseEnter={(e) => e.target.style.backgroundColor = '#f5f5f5'}
+                  onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                >
+                  {action === 'copy' && '📋 Kopiera'}
+                  {action === 'report' && '⚠️ Rapportera problem'}
+                  {action === 'branch' && '🌿 Skapa gren'}
+                  {action === 'edit' && '✏️ Redigera'}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {timestamp && (
+        <div style={{
+          fontSize: '0.7em',
+          opacity: '0.5',
+          marginTop: '4px',
+          textAlign: isOwn ? 'right' : 'left',
+          color: '#666',
+          fontStyle: 'italic',
+          paddingLeft: isOwn ? '0' : '16px',
+          paddingRight: isOwn ? '16px' : '0',
+          clear: 'both',
+          width: '100%'
+        }}>
+          {timestamp}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AutoGrowTextarea = ({ value, onChange, onKeyPress, placeholder, style }) => {
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = '20px';
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+  }, [value]);
+
+  return (
+    <textarea
+      ref={textareaRef}
+      value={value}
+      onChange={onChange}
+      onKeyPress={onKeyPress}
+      placeholder={placeholder}
+      style={{
+        ...style,
+        resize: 'none',
+        overflow: 'hidden',
+        height: '20px'
+      }}
+      rows={1}
+    />
+  );
+};
+
+const ChatView = () => {
+  const [messages, setMessages] = useState([
+    { id: 1, text: "Hej! Här är en enkel blå bubbla", isOwn: false, variant: 'blue', timestamp: '14:23' },
+    { id: 2, text: "Här är lite `inline kod` i meddelandet", isOwn: true, variant: 'green', timestamp: '14:24' },
+    { id: 3, text: "Och här är ett kodblock:\n```\nfunction hello() {\n  console.log('Hello World!');\n}\n```", isOwn: false, variant: 'white', timestamp: '14:25' },
+    { id: 4, text: "Python kod fungerar också:\n```\ndef greet(name):\n    return f'Hej {name}!'\n\nprint(greet('världen'))\n```", isOwn: false, variant: 'pink', timestamp: '14:26' },
+    { id: 5, text: "Vanlig text med `kod()` inuti funkar perfekt!", isOwn: true, variant: 'yellow', timestamp: '14:27' },
+    { id: 6, text: "Mixad text med kod:\nAnvänd `useState` för state management.\n```\nconst [count, setCount] = useState(0);\n```", isOwn: false, variant: 'rainbow', timestamp: '14:28' }
+  ]);
+  
+  const [newMessage, setNewMessage] = useState('');
+  const [selectedVariant, setSelectedVariant] = useState('blue');
+  const [showSendOptions, setShowSendOptions] = useState(false);
+  const sendOptionsRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (sendOptionsRef.current && !sendOptionsRef.current.contains(event.target)) {
+        setShowSendOptions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const handleSendMessage = (type = 'normal') => {
+    if (newMessage.trim()) {
+      const message = {
+        id: messages.length + 1,
+        text: type === 'whisper' ? `🤫 ${newMessage}` : newMessage,
+        isOwn: Math.random() > 0.5,
+        variant: type === 'urgent' ? 'red' : selectedVariant,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages([...messages, message]);
+      setNewMessage('');
+      setShowSendOptions(false);
+    }
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  const variants = ['blue', 'green', 'white', 'pink', 'yellow', 'red', 'rainbow'];
+
+  const variantColors = {
+    blue: 'linear-gradient(to right, #bee2ff, #95c2fd)',
+    green: 'linear-gradient(to right, #ace44b, #7acd47)',
+    white: 'linear-gradient(to right, #e5e5e5, #dbdbdb)',
+    pink: 'linear-gradient(to right, #ffbee3, #f8a5ce)',
+    yellow: 'linear-gradient(to right, #fcf3c3, #f4e371)',
+    red: 'linear-gradient(to right, #ea8378, #e2675a)',
+    rainbow: 'linear-gradient(to right, #fe6001, #F4F60C, #84fe01, #01fe84, #0196fe)'
+  };
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #dbe1ed 0%, #c5d3e8 100%)',
+      fontFamily: "'Helvetica Neue', Arial, sans-serif",
+      fontSize: '10px',
+      lineHeight: '1',
+      color: '#414141'
+    }}>
+      <div style={{
+        padding: '40px 20px 140px 20px',
+        margin: '0 auto',
+        maxWidth: '600px'
+      }}>
+        <div style={{
+          textAlign: 'center',
+          marginBottom: '30px',
+          padding: '20px',
+          backgroundColor: 'rgba(255,255,255,0.8)',
+          borderRadius: '16px',
+          backdropFilter: 'blur(10px)'
+        }}>
+          <h1 style={{ 
+            fontSize: '2.4em', 
+            margin: '0 0 8px 0', 
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            fontWeight: 'bold'
+          }}>
+            Enhanced Chat
+          </h1>
+          <p style={{ fontSize: '1.2em', margin: '0', opacity: '0.7' }}>
+            Med dropdown-menyer och auto-växande textfält
+          </p>
+        </div>
+
+        <div>
+          {messages.map((message, index) => (
+            <ChatBubble
+              key={message.id}
+              message={message.text}
+              isOwn={message.isOwn}
+              variant={message.variant}
+              timestamp={message.timestamp}
+              delay={index * 100}
+            />
+          ))}
+          <div style={{ clear: 'both' }}></div>
+        </div>
+      </div>
+
+      {/* Input Container */}
+      <div style={{
+        position: 'fixed',
+        bottom: '20px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'calc(100% - 40px)',
+        maxWidth: '560px',
+        backgroundColor: 'rgba(255,255,255,0.95)',
+        borderRadius: '20px',
+        backdropFilter: 'blur(20px)',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.15), 0 4px 16px rgba(0,0,0,0.05)',
+        border: '2px solid rgba(255,255,255,0.3)'
+      }}>
+        <AutoGrowTextarea
+          value={newMessage}
+          onChange={(e) => setNewMessage(e.target.value)}
+          onKeyPress={handleKeyPress}
+          placeholder="Skriv ditt meddelande..."
+          style={{
+            width: '100%',
+            padding: '12px 16px',
+            border: 'none',
+            borderRadius: '16px 16px 0 0',
+            fontSize: '14px',
+            fontFamily: 'inherit',
+            outline: 'none',
+            backgroundColor: 'transparent',
+            lineHeight: '1.4'
+          }}
+        />
+        
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '12px 20px',
+          borderRadius: '0 0 18px 18px'
+        }}>
+          <div style={{
+            color: 'rgb(153, 153, 153)',
+            fontSize: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <kbd style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '18px',
+                height: '18px',
+                padding: '2px 4px',
+                backgroundColor: '#fff',
+                border: '1px solid #ccc',
+                borderRadius: '3px',
+                fontSize: '9px',
+                color: '#666',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
+              }}>
+                ↵
+              </kbd>
+              <span style={{ fontSize: '11px' }}>Send</span>
+            </div>
+            <span>/</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <kbd style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '18px',
+                height: '18px',
+                padding: '2px 4px',
+                backgroundColor: '#fff',
+                border: '1px solid #ccc',
+                borderRadius: '3px',
+                fontSize: '9px',
+                color: '#666',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                gap: '1px'
+              }}>
+                ⌘↵
+              </kbd>
+              <span style={{ fontSize: '11px' }}>New Line</span>
+            </div>
+          </div>
+
+          <div style={{ position: 'relative' }} ref={sendOptionsRef}>
+            <div style={{ display: 'flex' }}>
+              <button
+                onClick={() => handleSendMessage()}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '8px 0 0 8px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #007bff 0%, #0056b3 100%)',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  boxShadow: '0 2px 6px rgba(0, 123, 255, 0.3)',
+                  transition: 'all 0.2s ease',
+                  borderRight: '1px solid rgba(255,255,255,0.2)',
+                  height: '36px'
+                }}
+              >
+                Skicka
+              </button>
+              <button
+                onClick={() => setShowSendOptions(!showSendOptions)}
+                style={{
+                  padding: '8px 8px',
+                  borderRadius: '0 8px 8px 0',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #007bff 0%, #0056b3 100%)',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '10px',
+                  boxShadow: '0 2px 6px rgba(0, 123, 255, 0.3)',
+                  transition: 'all 0.2s ease',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+              >
+                ▼
+              </button>
+            </div>
+
+            {showSendOptions && (
+              <div style={{
+                position: 'absolute',
+                bottom: '100%',
+                right: '0',
+                marginBottom: '8px',
+                background: 'white',
+                border: '1px solid rgba(0,0,0,0.15)',
+                borderRadius: '8px',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+                padding: '8px 0',
+                minWidth: '160px',
+                zIndex: 1000
+              }}>
+                <div style={{
+                  padding: '4px 16px 8px 16px',
+                  fontSize: '11px',
+                  color: '#666',
+                  fontWeight: '600',
+                  borderBottom: '1px solid #eee',
+                  marginBottom: '4px'
+                }}>
+                  SÄNDNINGSALTERNATIV
+                </div>
+                
+                {[
+                  { type: 'normal', icon: '💬', label: 'Skicka normalt' },
+                  { type: 'urgent', icon: '🚨', label: 'Skicka brådskande' },
+                  { type: 'whisper', icon: '🤫', label: 'Skicka tyst' }
+                ].map((option) => (
+                  <div 
+                    key={option.type}
+                    style={{
+                      padding: '8px 16px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      color: '#333',
+                      transition: 'background-color 0.2s ease',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}
+                    onClick={() => handleSendMessage(option.type)}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f5f5f5'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                  >
+                    {option.icon} {option.label}
+                  </div>
+                ))}
+                
+                <div style={{
+                  height: '1px',
+                  backgroundColor: '#eee',
+                  margin: '8px 0'
+                }}></div>
+                
+                <div style={{
+                  padding: '4px 16px 8px 16px',
+                  fontSize: '11px',
+                  color: '#666',
+                  fontWeight: '600'
+                }}>
+                  BUBBELSTIL
+                </div>
+                
+                {variants.map(variant => (
+                  <div 
+                    key={variant}
+                    style={{
+                      padding: '6px 16px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      color: '#333',
+                      transition: 'background-color 0.2s ease',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: selectedVariant === variant ? '#f0f8ff' : 'transparent'
+                    }}
+                    onClick={() => setSelectedVariant(variant)}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = selectedVariant === variant ? '#f0f8ff' : '#f5f5f5'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = selectedVariant === variant ? '#f0f8ff' : 'transparent'}
+                  >
+                    <div style={{
+                      width: '12px',
+                      height: '8px',
+                      borderRadius: '4px',
+                      background: variantColors[variant]
+                    }}></div>
+                    <span>{variant.charAt(0).toUpperCase() + variant.slice(1)}</span>
+                    {selectedVariant === variant && <span style={{ marginLeft: 'auto', color: '#007bff' }}>✓</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ChatView;

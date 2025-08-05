@@ -18,12 +18,34 @@ Preferred communication style: Simple, everyday language.
 - **Animations**: Framer Motion for smooth animations and transitions in the tab interface
 
 ## Component Architecture
-- **TabBar Component**: Standalone Chrome-style tab interface extracted from original AI implementation
-  - Features drag-and-drop reordering, tab closing, add tab functionality
-  - No dependencies on AI services - purely UI-focused
+**Modular Component System**: Components are properly separated for reusability
+
+- **ChatInterface Component**: Main orchestrator that combines TabBar and Chat components
+  - Manages AI chat sessions and state coordination
+  - Handles tab management and message routing
+  - Integrates Google Gemini AI for real conversations
+
+- **TabBar Component**: Standalone Chrome-style tab interface 
+  - Drag-and-drop reordering, tab closing, add tab functionality
+  - No AI dependencies - purely UI-focused
   - Fully customizable through props and CSS classes
-- **TabBarDemo Component**: Working example showing TabBar integration with state management
-- **Original ChromeTabs Component**: Full AI chat implementation (preserved but not in use)
+
+- **Chat Component**: Complete chat interface with input fields
+  - Auto-growing textarea with character limits
+  - Chat bubble rendering with animated gradients  
+  - Message input controls (send, emoji, file, voice)
+  - Real-time typing indicators
+
+- **ChatBubble Component**: Individual animated chat message bubbles
+  - Multiple gradient variants (blue, green, pink, yellow, red, rainbow, white)
+  - Hover animations and 3D shadow effects
+  - Interactive dropdown menus (copy, branch, report)
+  - Code formatting support
+
+- **AutoGrowTextarea Component**: Smart expanding text input
+  - Automatic height adjustment based on content
+  - Character limit enforcement
+  - Keyboard shortcut support (Enter to send, Shift+Enter for new line)
 
 ## Backend Architecture
 - **Framework**: Express.js with TypeScript for the REST API server

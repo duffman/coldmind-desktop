@@ -1,58 +1,111 @@
-# TabBar Component
+# Chat Interface Components
 
-The `TabBar` component is a Chrome-style tabbed interface that provides UI functionality without any AI integration. It's extracted from the original `ChromeTabs` component to be a reusable, standalone tab management system.
+This project provides a modular chat interface system with Chrome-style tabs and animated gradient chat bubbles. Components are properly separated for maximum reusability.
 
-## Features
+## Components Overview
 
-- Chrome-style tab appearance with animated transitions
-- Drag-and-drop tab reordering
-- Tab closing functionality
-- "Add new tab" button
-- Dropdown menu showing all tabs
-- Responsive design
-- Fully customizable through props
+### 1. ChatInterface (Main Orchestrator)
+The primary component that combines TabBar and Chat components with AI integration.
 
-## Usage
+```tsx
+import { ChatInterface } from './components/ChatInterface';
+
+<ChatInterface />
+```
+
+**Features:**
+- Manages AI chat sessions with Google Gemini
+- Coordinates tab and chat state
+- Handles message routing between tabs
+
+### 2. TabBar (Chrome-style Tabs)
+Standalone tab interface without AI dependencies.
 
 ```tsx
 import { TabBar } from './components/TabBar';
 import { TabBarTab } from './types';
 
-const MyComponent = () => {
-  const [tabs, setTabs] = useState<TabBarTab[]>([
-    {
-      id: 'tab-1',
-      label: 'First Tab',
-      icon: <SomeIcon className="w-5 h-5" />,
-    }
-  ]);
-  
-  const [activeTabId, setActiveTabId] = useState('tab-1');
-
-  return (
-    <TabBar
-      tabs={tabs}
-      activeTabId={activeTabId}
-      onTabSelect={(tabId) => setActiveTabId(tabId)}
-      onTabClose={(tabId) => handleTabClose(tabId)}
-      onTabReorder={(newTabs) => setTabs(newTabs)}
-      onAddTab={() => handleAddTab()}
-    />
-  );
-};
+<TabBar
+  tabs={tabs}
+  activeTabId={activeTabId}
+  onTabSelect={(tabId) => setActiveTabId(tabId)}
+  onTabClose={(tabId) => handleTabClose(tabId)}
+  onTabReorder={(newTabs) => setTabs(newTabs)}
+  onAddTab={() => handleAddTab()}
+/>
 ```
 
-## Props
+**Features:**
+- Drag-and-drop tab reordering
+- Tab closing functionality
+- Add new tab button
+- Dropdown menu showing all tabs
+- Chrome-style appearance with animated transitions
 
-- `tabs`: Array of `TabBarTab` objects
-- `activeTabId`: ID of the currently active tab
-- `onTabSelect`: Callback when a tab is selected
-- `onTabClose`: Callback when a tab is closed
-- `onTabReorder`: Callback when tabs are reordered
-- `onAddTab`: Callback when the add tab button is clicked
-- `className`: Optional CSS class name
+### 3. Chat (Chat Interface)
+Complete chat interface with input fields and message display.
 
-## Tab Object Structure
+```tsx
+import { Chat } from './components/Chat';
+
+<Chat 
+  tab={activeTabData} 
+  isLoading={isLoading} 
+  onSendMessage={handleSendMessage} 
+/>
+```
+
+**Features:**
+- Auto-growing textarea with character limits
+- Chat bubble rendering with animated gradients
+- Message input controls (send, emoji, file, voice)
+- Real-time typing indicators
+- Bubble style selector
+
+### 4. ChatBubble (Individual Messages)
+Animated chat message bubbles with multiple gradient variants.
+
+```tsx
+import { ChatBubble } from './components/ChatBubble';
+
+<ChatBubble
+  message={message}
+  timestamp={timestamp}
+  variant="green"
+  isUser={false}
+  avatar={<AvatarIcon />}
+/>
+```
+
+**Features:**
+- Multiple gradient variants (blue, green, pink, yellow, red, rainbow, white)
+- Hover animations and 3D shadow effects
+- Interactive dropdown menus (copy, branch, report)
+- Code formatting support
+- Responsive design
+
+### 5. AutoGrowTextarea (Smart Input)
+Expanding text input component with keyboard shortcuts.
+
+```tsx
+import { AutoGrowTextarea } from './components/AutoGrowTextarea';
+
+<AutoGrowTextarea
+  value={message}
+  onChange={setMessage}
+  onKeyDown={handleKeyDown}
+  placeholder="Type your message..."
+  maxLength={2000}
+/>
+```
+
+**Features:**
+- Automatic height adjustment based on content
+- Character limit enforcement
+- Keyboard shortcuts (Enter to send, Shift+Enter for new line)
+- Focus/blur methods via ref
+
+## Type Definitions
 
 ```tsx
 interface TabBarTab {
@@ -60,12 +113,49 @@ interface TabBarTab {
   label: string;
   icon: React.ReactNode;
 }
+
+interface Tab extends TabBarTab {
+  history: Content[];
+  aiPersona: AIPersona;
+}
+
+interface Content {
+  role: 'user' | 'model';
+  parts: { text: string }[];
+}
+
+interface AIPersona {
+  name: string;
+  avatar: React.ReactNode;
+}
+
+type BubbleVariant = 'blue' | 'green' | 'white' | 'pink' | 'yellow' | 'red' | 'rainbow';
 ```
 
-## Demo
+## Styling System
 
-See `TabBarDemo.tsx` for a complete working example showing how to integrate the TabBar component with state management.
+All components use CSS classes defined in `index.css`:
 
-## Styling
+- **Chrome Tabs**: `chrome_tab_*` prefix classes
+- **Chat Bubbles**: `bubble-gradient-*` classes for different colors
+- **Animations**: Framer Motion for smooth transitions
+- **Typography**: Tailwind CSS utilities
 
-The component uses CSS classes defined in `index.css` with the `chrome_tab_*` prefix. All styling is contained in the CSS file and doesn't require additional setup.
+## Setup Requirements
+
+1. **Dependencies**: Framer Motion, Google Gemini AI, Lucide React
+2. **Environment**: `VITE_GEMINI_API_KEY` for AI functionality
+3. **Styling**: Tailwind CSS with custom gradient definitions
+
+## Example Integration
+
+```tsx
+// Simple tab interface only
+<TabBar tabs={tabs} activeTabId={active} {...handlers} />
+
+// Complete chat interface with AI
+<ChatInterface />
+
+// Custom chat with your own data
+<Chat tab={customTab} isLoading={false} onSendMessage={handler} />
+```
