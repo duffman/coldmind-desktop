@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { GoogleGenAI } from '@google/genai';
-import type { Chat as GeminiChat, Content } from '@google/genai';
-import type { Tab } from '../types';
+import type { Chat as GeminiChat, Content as GeminiContent } from '@google/genai';
+import type { Tab, Content } from '../types';
 import { INITIAL_TABS } from '../constants';
 import { SettingsIcon } from './icons/SettingsIcon';
 import { Chat } from './Chat';
 import { ChevronDownIcon } from './icons/ChevronDownIcon';
 import { AIAvatarIcon } from './icons/AIAvatarIcon';
 
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '';
+const API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
 
 export const ChromeTabs = () => {
   const [tabs, setTabs] = useState<Tab[]>(INITIAL_TABS);
@@ -29,9 +29,14 @@ export const ChromeTabs = () => {
     aiRef.current = new GoogleGenAI({ apiKey: API_KEY });
     const initialSessions: Record<string, GeminiChat> = {};
     tabs.forEach(tab => {
+        // Convert our Content type to Gemini's Content type
+        const geminiHistory: GeminiContent[] = tab.history.map(content => ({
+            role: content.role,
+            parts: content.parts
+        }));
         initialSessions[tab.id] = aiRef.current!.chats.create({
             model: 'gemini-2.5-flash',
-            history: tab.history
+            history: geminiHistory
         });
     });
     setChatSessions(initialSessions);

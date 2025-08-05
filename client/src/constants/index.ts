@@ -1,3 +1,4 @@
+import React from 'react';
 import { Tab } from '../types';
 import { SettingsIcon } from '../components/icons/SettingsIcon';
 import { AIAvatarIcon } from '../components/icons/AIAvatarIcon';
@@ -6,7 +7,7 @@ export const INITIAL_TABS: Tab[] = [
   {
     id: 'tab-1',
     label: 'AI Assistant',
-    icon: <SettingsIcon className="w-5 h-5" />,
+    icon: React.createElement(SettingsIcon, { className: "w-5 h-5" }),
     history: [
       {
         role: 'model',
@@ -15,13 +16,13 @@ export const INITIAL_TABS: Tab[] = [
     ],
     aiPersona: {
       name: 'AI Assistant',
-      avatar: <AIAvatarIcon />,
+      avatar: React.createElement(AIAvatarIcon),
     },
   },
   {
     id: 'tab-2',
     label: 'Code Helper',
-    icon: <SettingsIcon className="w-5 h-5" />,
+    icon: React.createElement(SettingsIcon, { className: "w-5 h-5" }),
     history: [
       {
         role: 'model',
@@ -30,13 +31,13 @@ export const INITIAL_TABS: Tab[] = [
     ],
     aiPersona: {
       name: 'Code Helper',
-      avatar: <AIAvatarIcon />,
+      avatar: React.createElement(AIAvatarIcon),
     },
   },
   {
     id: 'tab-3',
     label: 'Creative Writer',
-    icon: <SettingsIcon className="w-5 h-5" />,
+    icon: React.createElement(SettingsIcon, { className: "w-5 h-5" }),
     history: [
       {
         role: 'model',
@@ -45,7 +46,7 @@ export const INITIAL_TABS: Tab[] = [
     ],
     aiPersona: {
       name: 'Creative Writer',
-      avatar: <AIAvatarIcon />,
+      avatar: React.createElement(AIAvatarIcon),
     },
   },
 ];
